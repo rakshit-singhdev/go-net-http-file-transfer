@@ -118,6 +118,52 @@ func (r *FileRepository) List(
     return files, nil
 }
 
+func (r *FileRepository) ListByOwner(
+    ctx context.Context,
+    ownerID bson.ObjectID,
+    limit int64,
+    skip int64,
+) ([]models.File, error) {
+
+    if limit <= 0 || limit > 100 {
+        limit = 50
+    }
+
+    if skip < 0 {
+        skip = 0
+    }
+
+    filter := bson.D{
+        {Key: "owner_id", Value: ownerID},
+        {
+            Key: "expires_at",
+            Value: bson.D{
+                {Key: "$gt", Value: time.Now().UTC()},
+            },
+        },
+    }
+
+    opts := options.Find().
+        SetSort(bson.D{{Key: "created_at", Value: -1}}).
+        SetLimit(limit).
+        SetSkip(skip)
+
+    cursor, err := r.collection.Find(ctx, filter, opts)
+    if err != nil {
+        return nil, err
+    }
+
+    defer cursor.Close(ctx)
+
+    files := make([]models.File, 0)
+
+    if err := cursor.All(ctx, &files); err != nil {
+        return nil, err
+    }
+
+    return files, nil
+}
+
 // Delete file metadata using its public ID.
 func (r *FileRepository) DeleteByPublicID(
 	ctx context.Context,

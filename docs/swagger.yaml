@@ -181,6 +181,41 @@ paths:
       tags:
       - auth
   /api/files:
+    get:
+      parameters:
+      - default: 1
+        description: Page number (1-based)
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Items per page (max 100)
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handlers.ListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Unable to retrieve files
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: List files
+      tags:
+      - files
     post:
       consumes:
       - multipart/form-data
@@ -214,36 +249,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Upload a file
-      tags:
-      - files
-  /api/files/:
-    get:
-      parameters:
-      - default: 1
-        description: Page number (1-based)
-        in: query
-        minimum: 1
-        name: page
-        type: integer
-      - default: 50
-        description: Items per page (max 100)
-        in: query
-        maximum: 100
-        minimum: 1
-        name: limit
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/handlers.ListResponse'
-        "500":
-          description: Unable to retrieve files
-          schema:
-            type: string
-      summary: List files
       tags:
       - files
   /api/files/{id}:

@@ -192,18 +192,25 @@ func (s *FileService) OpenDownload(
 	return file, content, nil
 }
 
+
 func (s *FileService) ListFiles(
-	ctx context.Context,
-	limit int64,
-	skip int64,
+    ctx context.Context,
+    ownerID bson.ObjectID,
+    limit int64,
+    skip int64,
 ) ([]models.File, error) {
 
-	files, err := s.repository.List(ctx, limit, skip)
-	if err != nil {
-		return nil, fmt.Errorf("list files: %w", err)
-	}
+    files, err := s.repository.ListByOwner(
+        ctx,
+        ownerID,
+        limit,
+        skip,
+    )
+    if err != nil {
+        return nil, fmt.Errorf("list files: %w", err)
+    }
 
-	return files, nil
+    return files, nil
 }
 
 // DeleteFile removes a file's metadata and its stored content.

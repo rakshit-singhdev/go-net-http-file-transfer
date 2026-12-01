@@ -202,7 +202,12 @@ func run() error {
 		http.HandlerFunc(fileHandler.Upload),
 	)))
 	mux.HandleFunc("GET /api/files/{id}", fileHandler.GetMetadata)
-	mux.HandleFunc("GET /api/files/", fileHandler.List)
+	mux.Handle(
+		"GET /api/files",
+		middleware.AuthMiddleware(jwtSecret)(
+			http.HandlerFunc(fileHandler.List),
+		),
+	)
 	mux.HandleFunc("GET /api/files/{id}/download", fileHandler.Download)
 	mux.HandleFunc("DELETE /api/files/{id}", fileHandler.Delete)
 
