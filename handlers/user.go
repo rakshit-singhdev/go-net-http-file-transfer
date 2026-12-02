@@ -31,10 +31,10 @@ func NewUserHandler(userService *services.UserService) *UserHandler {
 //	@Param		page	query	int	false	"Page number"				default(1)	minimum(1)
 //	@Param		limit	query	int	false	"Number of users per page"	default(50)	minimum(1)	maximum(100)
 //	@Success	200	{object}	UserListResponse
-//	@Failure	400	{string}	string	"Invalid pagination parameter"
-//	@Failure	401	{string}	string	"Unauthorized"
-//	@Failure	403	{string}	string	"Admin access required"
-//	@Failure	500	{string}	string	"Unable to retrieve users"
+//	@Failure	400	{object}	ErrorResponse	"Invalid pagination parameter"
+//	@Failure	401	{object}	ErrorResponse	"Unauthorized"
+//	@Failure	403	{object}	ErrorResponse	"Admin access required"
+//	@Failure	500	{object}	ErrorResponse	"Unable to retrieve users"
 //	@Router		/api/admin/users [get]
 func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	limit := int64(50)
@@ -43,7 +43,7 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	if value := r.URL.Query().Get("limit"); value != "" {
 		parsed, err := strconv.ParseInt(value, 10, 64)
 		if err != nil || parsed < 1 {
-			http.Error(w, "Invalid limit", http.StatusBadRequest)
+			WriteError(w, http.StatusBadRequest, "INVALID_LIMIT", "Invalid limit")
 			return
 		}
 		if parsed > 100 {
@@ -55,7 +55,7 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	if value := r.URL.Query().Get("page"); value != "" {
 		parsed, err := strconv.ParseInt(value, 10, 64)
 		if err != nil || parsed < 1 || parsed > 1_000_000 {
-			http.Error(w, "Invalid page", http.StatusBadRequest)
+			WriteError(w, http.StatusBadRequest, "INVALID_PAGE", "Invalid page")
 			return
 		}
 		page = parsed
@@ -64,7 +64,7 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	users, err := h.userService.ListUsers(r.Context(), limit, (page-1)*limit)
 	if err != nil {
 		log.Println("Admin list users error:", err)
-		http.Error(w, "Unable to retrieve users", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, "USER_LIST_FAILED", "Unable to retrieve users")
 		return
 	}
 
@@ -97,28 +97,28 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 //	@Security	BearerAuth
 //	@Param		id	path		string	true	"User ID"
 //	@Success	200	{object}	AuthUserResponse
-//	@Failure	400	{string}	string	"Invalid user ID"
-//	@Failure	401	{string}	string	"Unauthorized"
-//	@Failure	403	{string}	string	"Admin access required"
-//	@Failure	404	{string}	string	"User not found"
-//	@Failure	500	{string}	string	"Unable to retrieve user"
+//	@Failure	400	{object}	ErrorResponse	"Invalid user ID"
+//	@Failure	401	{object}	ErrorResponse	"Unauthorized"
+//	@Failure	403	{object}	ErrorResponse	"Admin access required"
+//	@Failure	404	{object}	ErrorResponse	"User not found"
+//	@Failure	500	{object}	ErrorResponse	"Unable to retrieve user"
 //	@Router		/api/admin/users/{id} [get]
 func (h *UserHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	id, err := bson.ObjectIDFromHex(r.PathValue("id"))
 	if err != nil {
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		WriteError(w, http.StatusBadRequest, "INVALID_USER_ID", "Invalid user ID")
 		return
 	}
 
 	user, err := h.userService.GetUserByID(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, services.ErrUserNotFound) {
-			http.Error(w, "User not found", http.StatusNotFound)
+			WriteError(w, http.StatusNotFound, "USER_NOT_FOUND", "User not found")
 			return
 		}
 
 		log.Println("Admin get user error:", err)
-		http.Error(w, "Unable to retrieve user", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, "USER_RETRIEVAL_FAILED", "Unable to retrieve user")
 		return
 	}
 
@@ -143,29 +143,29 @@ type UpdateUserRoleRequest struct {
 //	@Param		id		path	string				true	"User ID"
 //	@Param		request	body	UpdateUserRoleRequest	true	"New user role"
 //	@Success	204		"Role updated"
-//	@Failure	400		{string}	string	"Invalid user ID, request, role, or self-role change"
-//	@Failure	401		{string}	string	"Unauthorized"
-//	@Failure	403		{string}	string	"Admin access required"
-//	@Failure	404		{string}	string	"User not found"
-//	@Failure	500		{string}	string	"Unable to update user role"
+//	@Failure	400		{object}	ErrorResponse	"Invalid user ID, request, role, or self-role change"
+//	@Failure	401		{object}	ErrorResponse	"Unauthorized"
+//	@Failure	403		{object}	ErrorResponse	"Admin access required"
+//	@Failure	404		{object}	ErrorResponse	"User not found"
+//	@Failure	500		{object}	ErrorResponse	"Unable to update user role"
 //	@Router		/api/admin/users/{id}/role [patch]
 func (h *UserHandler) UpdateRole(w http.ResponseWriter, r *http.Request) {
 	targetID, err := bson.ObjectIDFromHex(r.PathValue("id"))
 	if err != nil {
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		WriteError(w, http.StatusBadRequest, "INVALID_USER_ID", "Invalid user ID")
 		return
 	}
 
 	requesterID, ok := r.Context().Value(middleware.UserIDContextKey).(bson.ObjectID)
 	if !ok {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		WriteError(w, http.StatusUnauthorized, "UNAUTHORIZED", "Unauthorized")
 		return
 	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<10)
 	var request UpdateUserRoleRequest
 	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		WriteError(w, http.StatusBadRequest, "INVALID_REQUEST_BODY", "Invalid request body")
 		return
 	}
 
@@ -176,14 +176,15 @@ func (h *UserHandler) UpdateRole(w http.ResponseWriter, r *http.Request) {
 		request.Role,
 	); err != nil {
 		switch {
-		case errors.Is(err, services.ErrInvalidRole),
-			errors.Is(err, services.ErrCannotChangeOwnRole):
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		case errors.Is(err, services.ErrInvalidRole):
+			WriteError(w, http.StatusBadRequest, "INVALID_ROLE", err.Error())
+		case errors.Is(err, services.ErrCannotChangeOwnRole):
+			WriteError(w, http.StatusBadRequest, "SELF_ROLE_CHANGE_FORBIDDEN", err.Error())
 		case errors.Is(err, services.ErrUserNotFound):
-			http.Error(w, "User not found", http.StatusNotFound)
+			WriteError(w, http.StatusNotFound, "USER_NOT_FOUND", "User not found")
 		default:
 			log.Println("Admin update user role error:", err)
-			http.Error(w, "Unable to update user role", http.StatusInternalServerError)
+			WriteError(w, http.StatusInternalServerError, "USER_ROLE_UPDATE_FAILED", "Unable to update user role")
 		}
 		return
 	}

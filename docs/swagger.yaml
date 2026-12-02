@@ -26,8 +26,10 @@ definitions:
   handlers.ErrorResponse:
     properties:
       error:
-        example: Invalid request
-        type: string
+        $ref: '#/definitions/httpresponse.APIError'
+      success:
+        example: false
+        type: boolean
     type: object
   handlers.ListResponse:
     properties:
@@ -131,6 +133,15 @@ definitions:
           $ref: '#/definitions/handlers.AuthUserResponse'
         type: array
     type: object
+  httpresponse.APIError:
+    properties:
+      code:
+        example: FILE_NOT_FOUND
+        type: string
+      message:
+        example: File not found
+        type: string
+    type: object
   models.File:
     properties:
       contentType:
@@ -177,15 +188,15 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "403":
           description: Admin access required
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to retrieve files
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       security:
       - BearerAuth: []
       summary: List all files
@@ -208,19 +219,19 @@ paths:
         "401":
           description: Missing or invalid bearer token
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "403":
           description: Admin access required
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "404":
           description: File not found
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to delete file
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Delete any file
@@ -244,19 +255,19 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "403":
           description: Admin access required
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "404":
           description: File not found
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to retrieve file metadata
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Get any file's metadata
@@ -289,19 +300,19 @@ paths:
         "400":
           description: Invalid pagination parameter
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "403":
           description: Admin access required
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to retrieve users
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       security:
       - BearerAuth: []
       summary: List all users
@@ -326,23 +337,23 @@ paths:
         "400":
           description: Invalid user ID
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "403":
           description: Admin access required
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "404":
           description: User not found
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to retrieve user
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Get user details
@@ -373,23 +384,23 @@ paths:
         "400":
           description: Invalid user ID, request, role, or self-role change
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "403":
           description: Admin access required
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "404":
           description: User not found
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to update user role
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Update a user's role
@@ -491,11 +502,11 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to retrieve files
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       security:
       - BearerAuth: []
       summary: List files
@@ -527,17 +538,17 @@ paths:
           schema:
             $ref: '#/definitions/handlers.UploadResponse'
         "400":
-          description: Invalid multipart request or file is required
+          description: Invalid client IP or multipart request
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "401":
           description: Missing or invalid bearer token
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "413":
           description: File too large
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "429":
           description: Upload rate limit exceeded
           headers:
@@ -551,11 +562,11 @@ paths:
               description: Uploads remaining in the current window
               type: integer
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to upload file
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Upload a file
@@ -578,15 +589,15 @@ paths:
         "401":
           description: Missing or invalid bearer token
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "404":
           description: File not found
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to delete file
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Delete a file
@@ -610,15 +621,15 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "404":
           description: File not found
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to retrieve file metadata
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Get file metadata
@@ -663,15 +674,15 @@ paths:
         "404":
           description: File not found
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "416":
           description: Requested range not satisfiable
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Unable to download file
           schema:
-            type: string
+            $ref: '#/definitions/handlers.ErrorResponse'
       summary: Download a file
       tags:
       - files

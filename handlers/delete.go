@@ -20,9 +20,9 @@ import (
 //	@Security	BearerAuth
 //	@Param		id	path	string	true	"File ID"
 //	@Success	204	"File deleted"
-//	@Failure	401	{string}	string	"Missing or invalid bearer token"
-//	@Failure	404	{string}	string	"File not found"
-//	@Failure	500	{string}	string	"Unable to delete file"
+//	@Failure	401	{object}	ErrorResponse	"Missing or invalid bearer token"
+//	@Failure	404	{object}	ErrorResponse	"File not found"
+//	@Failure	500	{object}	ErrorResponse	"Unable to delete file"
 //	@Router		/api/files/{id} [delete]
 func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
@@ -30,7 +30,7 @@ func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		middleware.UserIDContextKey,
 	).(bson.ObjectID)
 	if !ok {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		WriteError(w, http.StatusUnauthorized, "UNAUTHORIZED", "Unauthorized")
 		return
 	}
 
@@ -38,12 +38,12 @@ func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.fileServices.DeleteFileByOwner(r.Context(), id, ownerID); err != nil {
 		if errors.Is(err, services.ErrFileNotFound) {
-			http.Error(w, "File not found", http.StatusNotFound)
+			WriteError(w, http.StatusNotFound, "FILE_NOT_FOUND", "File not found")
 			return
 		}
 
 		log.Println("Delete error:", err)
-		http.Error(w, "Unable to delete file", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, "FILE_DELETE_FAILED", "Unable to delete file")
 		return
 	}
 
@@ -59,22 +59,22 @@ func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 //	@Security	BearerAuth
 //	@Param		id	path	string	true	"File ID"
 //	@Success	204	"File deleted"
-//	@Failure	401	{string}	string	"Missing or invalid bearer token"
-//	@Failure	403	{string}	string	"Admin access required"
-//	@Failure	404	{string}	string	"File not found"
-//	@Failure	500	{string}	string	"Unable to delete file"
+//	@Failure	401	{object}	ErrorResponse	"Missing or invalid bearer token"
+//	@Failure	403	{object}	ErrorResponse	"Admin access required"
+//	@Failure	404	{object}	ErrorResponse	"File not found"
+//	@Failure	500	{object}	ErrorResponse	"Unable to delete file"
 //	@Router		/api/admin/files/{id} [delete]
 func (h *FileHandler) AdminDeleteFile(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
 	if err := h.fileServices.DeleteFile(r.Context(), id); err != nil {
 		if errors.Is(err, services.ErrFileNotFound) {
-			http.Error(w, "File not found", http.StatusNotFound)
+			WriteError(w, http.StatusNotFound, "FILE_NOT_FOUND", "File not found")
 			return
 		}
 
 		log.Println("Admin delete error:", err)
-		http.Error(w, "Unable to delete file", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, "FILE_DELETE_FAILED", "Unable to delete file")
 		return
 	}
 

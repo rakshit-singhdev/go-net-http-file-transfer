@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"file-sharing-server/httpresponse"
 	"net/http"
 	"strings"
 
@@ -20,21 +21,21 @@ func AuthMiddleware(
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			authHeader := r.Header.Get("Authorization")
 			if authHeader == "" {
-				http.Error(w, "Missing Authorization header", http.StatusUnauthorized)
+				httpresponse.WriteError(w, http.StatusUnauthorized, "AUTHORIZATION_REQUIRED", "Missing Authorization header")
 				return
 			}
 
 			parts := strings.SplitN(authHeader, " ", 2)
-			
+
 			if len(parts) != 2 || parts[0] != "Bearer" {
-				http.Error(w, "Invalid Authorization header format", http.StatusUnauthorized)
+				httpresponse.WriteError(w, http.StatusUnauthorized, "INVALID_AUTHORIZATION_HEADER", "Invalid Authorization header format")
 				return
 			}
-			
+
 			tokenString := strings.TrimSpace(parts[1])
 
 			if tokenString == "" {
-				http.Error(w, "Missing token", http.StatusUnauthorized)
+				httpresponse.WriteError(w, http.StatusUnauthorized, "TOKEN_REQUIRED", "Missing token")
 				return
 			}
 
@@ -46,15 +47,15 @@ func AuthMiddleware(
 				}
 				return []byte(jwtSecret), nil
 			})
-			
+
 			if err != nil || !token.Valid {
-				http.Error(w, "Invalid token", http.StatusUnauthorized)
+				httpresponse.WriteError(w, http.StatusUnauthorized, "INVALID_TOKEN", "Invalid token")
 				return
 			}
 
 			userID, err := bson.ObjectIDFromHex(claims.Subject)
 			if err != nil {
-				http.Error(w, "Invalid user ID", http.StatusUnauthorized)
+				httpresponse.WriteError(w, http.StatusUnauthorized, "INVALID_USER_ID", "Invalid user ID")
 				return
 			}
 

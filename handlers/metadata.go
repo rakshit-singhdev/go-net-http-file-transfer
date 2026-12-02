@@ -21,9 +21,9 @@ import (
 //	@Security	BearerAuth
 //	@Param		id	path		string	true	"File ID"
 //	@Success	200	{object}	MetadataResponse
-//	@Failure	401	{string}	string	"Unauthorized"
-//	@Failure	404	{string}	string	"File not found"
-//	@Failure	500	{string}	string	"Unable to retrieve file metadata"
+//	@Failure	401	{object}	ErrorResponse	"Unauthorized"
+//	@Failure	404	{object}	ErrorResponse	"File not found"
+//	@Failure	500	{object}	ErrorResponse	"Unable to retrieve file metadata"
 //	@Router		/api/files/{id} [get]
 func (h *FileHandler) GetMetadata(
 	w http.ResponseWriter,
@@ -33,7 +33,7 @@ func (h *FileHandler) GetMetadata(
 		middleware.UserIDContextKey,
 	).(bson.ObjectID)
 	if !ok {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		WriteError(w, http.StatusUnauthorized, "UNAUTHORIZED", "Unauthorized")
 		return
 	}
 
@@ -42,11 +42,11 @@ func (h *FileHandler) GetMetadata(
 	file, err := h.fileServices.GetMetadataByOwner(r.Context(), id, ownerID)
 	if err != nil {
 		if errors.Is(err, services.ErrFileNotFound) {
-			http.Error(w, "File not found", http.StatusNotFound)
+			WriteError(w, http.StatusNotFound, "FILE_NOT_FOUND", "File not found")
 			return
 		}
 
-		http.Error(w, "Unable to retrieve file metadata", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, "FILE_METADATA_FAILED", "Unable to retrieve file metadata")
 		return
 	}
 
@@ -68,10 +68,10 @@ func (h *FileHandler) GetMetadata(
 //	@Security	BearerAuth
 //	@Param		id	path		string	true	"File ID"
 //	@Success	200	{object}	MetadataResponse
-//	@Failure	401	{string}	string	"Unauthorized"
-//	@Failure	403	{string}	string	"Admin access required"
-//	@Failure	404	{string}	string	"File not found"
-//	@Failure	500	{string}	string	"Unable to retrieve file metadata"
+//	@Failure	401	{object}	ErrorResponse	"Unauthorized"
+//	@Failure	403	{object}	ErrorResponse	"Admin access required"
+//	@Failure	404	{object}	ErrorResponse	"File not found"
+//	@Failure	500	{object}	ErrorResponse	"Unable to retrieve file metadata"
 //	@Router		/api/admin/files/{id} [get]
 func (h *FileHandler) AdminGetMetadata(
 	w http.ResponseWriter,
@@ -82,15 +82,16 @@ func (h *FileHandler) AdminGetMetadata(
 	file, err := h.fileServices.GetMetadata(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, services.ErrFileNotFound) {
-			http.Error(w, "File not found", http.StatusNotFound)
+			WriteError(w, http.StatusNotFound, "FILE_NOT_FOUND", "File not found")
 			return
 		}
 
 		log.Println("Admin metadata error:", err)
-		http.Error(
+		WriteError(
 			w,
-			"Unable to retrieve file metadata",
 			http.StatusInternalServerError,
+			"FILE_METADATA_FAILED",
+			"Unable to retrieve file metadata",
 		)
 		return
 	}

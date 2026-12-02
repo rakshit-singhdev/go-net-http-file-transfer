@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"file-sharing-server/helpers"
+	"file-sharing-server/httpresponse"
 	"fmt"
 	"net"
 	"net/http"
@@ -38,10 +39,11 @@ func RateLimitMiddleware(
 
 			ip := helpers.GetClientIP(r, trustedProxies)
 			if ip == "" {
-				http.Error(
+				httpresponse.WriteError(
 					w,
-					"Unable to determine client IP",
 					http.StatusBadRequest,
+					"CLIENT_IP_UNAVAILABLE",
+					"Unable to determine client IP",
 				)
 				return
 			}
@@ -109,13 +111,14 @@ func RateLimitMiddleware(
 
 				w.Header().Set("Retry-After", strconv.FormatInt(retryAfter, 10))
 
-				http.Error(
+				httpresponse.WriteError(
 					w,
+					http.StatusTooManyRequests,
+					"RATE_LIMIT_EXCEEDED",
 					fmt.Sprintf(
 						"Too many upload requests. Please try again after %s.",
 						formatRetryAfter(retryAfter),
 					),
-					http.StatusTooManyRequests,
 				)
 				return
 			}

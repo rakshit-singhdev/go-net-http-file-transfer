@@ -22,9 +22,9 @@ import (
 //	@Header			200	{string}	Content-Disposition	"Attachment filename"
 //	@Header			206	{string}	Content-Disposition	"Attachment filename"
 //	@Header			206	{string}	Content-Range		"The requested byte range"
-//	@Failure		404	{string}	string	"File not found"
-//	@Failure		416	{string}	string	"Requested range not satisfiable"
-//	@Failure		500	{string}	string	"Unable to download file"
+//	@Failure		404	{object}	ErrorResponse	"File not found"
+//	@Failure		416	{object}	ErrorResponse	"Requested range not satisfiable"
+//	@Failure		500	{object}	ErrorResponse	"Unable to download file"
 //	@Router			/api/files/{id}/download [get]
 func (h *FileHandler) Download(
 	w http.ResponseWriter,
@@ -39,12 +39,12 @@ func (h *FileHandler) Download(
 
 	if err != nil {
 		if errors.Is(err, services.ErrFileNotFound) {
-			http.Error(w, "File not found", http.StatusNotFound)
+			WriteError(w, http.StatusNotFound, "FILE_NOT_FOUND", "File not found")
 			return
 		}
 
 		log.Println("Download error:", err)
-		http.Error(w, "Unable to download file", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, "FILE_DOWNLOAD_FAILED", "Unable to download file")
 		return
 	}
 
@@ -65,10 +65,33 @@ func (h *FileHandler) Download(
 	)
 
 	http.ServeContent(
-		w,
+		&rangeErrorResponseWriter{ResponseWriter: w},
 		r,
 		file.OriginalName,
 		file.CreatedAt,
 		content,
 	)
+}
+
+type rangeErrorResponseWriter struct {
+	http.ResponseWriter
+	wroteRangeError bool
+}
+
+func (w *rangeErrorResponseWriter) WriteHeader(status int) {
+	if status == http.StatusRequestedRangeNotSatisfiable {
+		w.wroteRangeError = true
+		WriteError(w.ResponseWriter, status, "RANGE_NOT_SATISFIABLE", "Requested range not satisfiable")
+		return
+	}
+
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *rangeErrorResponseWriter) Write(data []byte) (int, error) {
+	if w.wroteRangeError {
+		return len(data), nil
+	}
+
+	return w.ResponseWriter.Write(data)
 }

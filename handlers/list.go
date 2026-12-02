@@ -20,8 +20,8 @@ import (
 //	@Param		page	query		int	false	"Page number (1-based)"			default(1)	minimum(1)
 //	@Param		limit	query		int	false	"Items per page (max 100)"	default(50)	minimum(1)	maximum(100)
 //	@Success	200		{object}	ListResponse
-//	@Failure	401		{string}	string	"Unauthorized"
-//	@Failure	500		{string}	string	"Unable to retrieve files"
+//	@Failure	401		{object}	ErrorResponse	"Unauthorized"
+//	@Failure	500		{object}	ErrorResponse	"Unable to retrieve files"
 //	@Router		/api/files [get]
 func (h *FileHandler) List(w http.ResponseWriter, r *http.Request) {
 	limit := int64(50)
@@ -38,7 +38,7 @@ func (h *FileHandler) List(w http.ResponseWriter, r *http.Request) {
 	).(bson.ObjectID)
 
 	if !ok {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		WriteError(w, http.StatusUnauthorized, "UNAUTHORIZED", "Unauthorized")
 		return
 	}
 
@@ -64,7 +64,7 @@ func (h *FileHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		log.Println("List files error:", err)
-		http.Error(w, "Unable to retrieve files", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, "FILE_LIST_FAILED", "Unable to retrieve files")
 		return
 	}
 

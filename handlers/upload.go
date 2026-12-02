@@ -39,14 +39,14 @@ func NewFileHandler(
 //	@Success		201		{object}	UploadResponse
 //	@Header			201		{integer}	X-RateLimit-Limit		"Maximum uploads allowed in the window"
 //	@Header			201		{integer}	X-RateLimit-Remaining	"Uploads remaining in the current window"
-//	@Failure		400		{string}	string	"Invalid multipart request or file is required"
-//	@Failure		401		{string}	string	"Missing or invalid bearer token"
-//	@Failure		413		{string}	string	"File too large"
-//	@Failure		429		{string}	string	"Upload rate limit exceeded"
+//	@Failure		400		{object}	ErrorResponse	"Invalid client IP or multipart request"
+//	@Failure		401		{object}	ErrorResponse	"Missing or invalid bearer token"
+//	@Failure		413		{object}	ErrorResponse	"File too large"
+//	@Failure		429		{object}	ErrorResponse	"Upload rate limit exceeded"
 //	@Header			429		{integer}	X-RateLimit-Limit		"Maximum uploads allowed in the window"
 //	@Header			429		{integer}	X-RateLimit-Remaining	"Uploads remaining in the current window"
 //	@Header			429		{integer}	Retry-After				"Seconds until the rate limit window resets"
-//	@Failure		500		{string}	string	"Unable to upload file"
+//	@Failure		500		{object}	ErrorResponse	"Unable to upload file"
 //	@Router			/api/files [post]
 func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, h.maxUploadSize)
@@ -56,7 +56,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	).(bson.ObjectID)
 
 	if !ok {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		WriteError(w, http.StatusUnauthorized, "UNAUTHORIZED", "Unauthorized")
 		return
 	}
 
@@ -64,11 +64,11 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 		var maxBytesErr *http.MaxBytesError
 
 		if errors.As(err, &maxBytesErr) {
-			http.Error(w, "File too large", http.StatusRequestEntityTooLarge)
+			WriteError(w, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", "File too large")
 			return
 		}
 
-		http.Error(w, "Invalid multipart request", http.StatusBadRequest)
+		WriteError(w, http.StatusBadRequest, "INVALID_MULTIPART_REQUEST", "Invalid multipart request")
 		return
 	}
 
@@ -79,7 +79,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	file, header, err := r.FormFile("file")
 
 	if err != nil {
-		http.Error(w, "File is required", http.StatusBadRequest)
+		WriteError(w, http.StatusBadRequest, "FILE_REQUIRED", "File is required")
 		return
 	}
 	defer file.Close()
@@ -89,7 +89,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	contentType := http.DetectContentType(buffer[:n])
 
 	if _, err := file.Seek(0, 0); err != nil {
-		http.Error(w, "Unable to read file", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, "FILE_READ_FAILED", "Unable to read file")
 		return
 	}
 
@@ -104,7 +104,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		fmt.Println("Upload error:", err)
-		http.Error(w, "Unable to upload file", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, "FILE_UPLOAD_FAILED", "Unable to upload file")
 		return
 	}
 

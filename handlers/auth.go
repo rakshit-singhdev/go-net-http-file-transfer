@@ -68,9 +68,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeAuthJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "Invalid Request Body",
-		})
+		WriteError(w, http.StatusBadRequest, "INVALID_REQUEST_BODY", "Invalid Request Body")
 		return
 	}
 
@@ -84,21 +82,15 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, services.ErrInvalidInput):
-			writeAuthJSON(w, http.StatusBadRequest, map[string]string{
-				"error": err.Error(),
-			})
+			WriteError(w, http.StatusBadRequest, "INVALID_REGISTRATION_INPUT", err.Error())
 		case errors.Is(err, services.ErrEmailAlreadyExists):
-			writeAuthJSON(w, http.StatusConflict, map[string]string{
-				"error": "Email already registered",
-			})
+			WriteError(w, http.StatusConflict, "EMAIL_ALREADY_EXISTS", "Email already registered")
 		default:
-			writeAuthJSON(w, http.StatusInternalServerError, map[string]string{
-				"error": "Failed to Register user",
-			})
+			WriteError(w, http.StatusInternalServerError, "REGISTRATION_FAILED", "Failed to Register user")
 		}
 		return
 	}
-	writeAuthJSON(w, http.StatusCreated, map[string]any{
+	WriteJSON(w, http.StatusCreated, map[string]any{
 		"message": "Registration successful",
 		"user":    toAuthUserResponse(user),
 	})
@@ -123,16 +115,12 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeAuthJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "Invalid request Body",
-		})
+		WriteError(w, http.StatusBadRequest, "INVALID_REQUEST_BODY", "Invalid request Body")
 		return
 	}
 
 	if strings.TrimSpace(req.Email) == "" || req.Password == "" {
-		writeAuthJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "Email and password are required",
-		})
+		WriteError(w, http.StatusBadRequest, "CREDENTIALS_REQUIRED", "Email and password are required")
 		return
 	}
 
@@ -144,19 +132,15 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		if errors.Is(err, services.ErrInvalidCredentials) {
-			writeAuthJSON(w, http.StatusUnauthorized, map[string]string{
-				"error": "Invalid email or password",
-			})
+			WriteError(w, http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid email or password")
 			return
 		}
 
-		writeAuthJSON(w, http.StatusInternalServerError, map[string]string{
-			"error": "Failed to login",
-		})
+		WriteError(w, http.StatusInternalServerError, "LOGIN_FAILED", "Failed to login")
 		return
 	}
 
-	writeAuthJSON(w, http.StatusOK, map[string]any{
+	WriteJSON(w, http.StatusOK, map[string]any{
 		"message": "Login successful",
 		"token":   token,
 		"user":    toAuthUserResponse(user),
@@ -171,10 +155,4 @@ func toAuthUserResponse(user *models.User) AuthUserResponse {
 		Role:      user.Role,
 		CreatedAt: user.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
-}
-
-func writeAuthJSON(w http.ResponseWriter, status int, data any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(data)
 }

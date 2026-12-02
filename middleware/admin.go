@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 
+	"file-sharing-server/httpresponse"
 	"file-sharing-server/models"
 	"file-sharing-server/repositories"
 
@@ -17,38 +18,42 @@ func AdminMiddleware(
 
 			userID, ok := r.Context().Value(UserIDContextKey).(bson.ObjectID)
 			if !ok {
-				http.Error(
+				httpresponse.WriteError(
 					w,
-					"Unauthorized",
 					http.StatusUnauthorized,
+					"UNAUTHORIZED",
+					"Unauthorized",
 				)
 				return
 			}
 
 			user, err := userRepository.FindByID(r.Context(), userID)
 			if err != nil {
-				http.Error(
+				httpresponse.WriteError(
 					w,
-					"Failed to verify permissions",
 					http.StatusInternalServerError,
+					"PERMISSION_CHECK_FAILED",
+					"Failed to verify permissions",
 				)
 				return
 			}
 
 			if user == nil {
-				http.Error(
+				httpresponse.WriteError(
 					w,
-					"User not found",
 					http.StatusUnauthorized,
+					"USER_NOT_FOUND",
+					"User not found",
 				)
 				return
 			}
 
 			if user.Role != models.RoleAdmin {
-				http.Error(
+				httpresponse.WriteError(
 					w,
-					"Admin access required",
 					http.StatusForbidden,
+					"ADMIN_ACCESS_REQUIRED",
+					"Admin access required",
 				)
 				return
 			}

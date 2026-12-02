@@ -1,11 +1,14 @@
 package handlers
 
-import "file-sharing-server/models"
+import (
+	"net/http"
 
-// ErrorResponse describes an API error returned as JSON.
-type ErrorResponse struct {
-	Error string `json:"error" example:"Invalid request"`
-}
+	"file-sharing-server/httpresponse"
+	"file-sharing-server/models"
+)
+
+type APIError = httpresponse.APIError
+type ErrorResponse = httpresponse.ErrorResponse
 
 // UploadResponse is returned after a successful upload.
 type UploadResponse struct {
@@ -35,4 +38,19 @@ type ListResponse struct {
 type UserListResponse struct {
 	Users      []AuthUserResponse `json:"users"`
 	Pagination Pagination         `json:"pagination"`
+}
+
+// WriteJSON writes a JSON response with the provided HTTP status.
+func WriteJSON(w http.ResponseWriter, status int, data any) {
+	httpresponse.WriteJSON(w, status, data)
+}
+
+// WriteError writes a standardized JSON error response.
+func WriteError(
+	w http.ResponseWriter,
+	status int,
+	code string,
+	message string,
+) {
+	httpresponse.WriteError(w, status, code, message)
 }
