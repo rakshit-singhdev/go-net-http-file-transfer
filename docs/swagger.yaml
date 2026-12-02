@@ -171,11 +171,15 @@ paths:
       - default: 1
         description: Page number
         in: query
+        maximum: 1000000
+        minimum: 1
         name: page
         type: integer
       - default: 50
-        description: Items per page
+        description: Items per page (max 100)
         in: query
+        maximum: 100
+        minimum: 1
         name: limit
         type: integer
       produces:
@@ -185,6 +189,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/handlers.ListResponse'
+        "400":
+          description: Invalid pagination parameter
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
@@ -280,6 +288,7 @@ paths:
       - default: 1
         description: Page number
         in: query
+        maximum: 1000000
         minimum: 1
         name: page
         type: integer
@@ -484,6 +493,7 @@ paths:
       - default: 1
         description: Page number (1-based)
         in: query
+        maximum: 1000000
         minimum: 1
         name: page
         type: integer
@@ -501,6 +511,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/handlers.ListResponse'
+        "400":
+          description: Invalid pagination parameter
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
         "401":
           description: Unauthorized
           schema:

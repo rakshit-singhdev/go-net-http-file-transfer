@@ -32,6 +32,8 @@ const docTemplate = `{
                 "summary": "List all files",
                 "parameters": [
                     {
+                        "maximum": 1000000,
+                        "minimum": 1,
                         "type": "integer",
                         "default": 1,
                         "description": "Page number",
@@ -39,9 +41,11 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "maximum": 100,
+                        "minimum": 1,
                         "type": "integer",
                         "default": 50,
-                        "description": "Items per page",
+                        "description": "Items per page (max 100)",
                         "name": "limit",
                         "in": "query"
                     }
@@ -51,6 +55,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/handlers.ListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid pagination parameter",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
                         }
                     },
                     "401": {
@@ -202,6 +212,7 @@ const docTemplate = `{
                 "summary": "List all users",
                 "parameters": [
                     {
+                        "maximum": 1000000,
                         "minimum": 1,
                         "type": "integer",
                         "default": 1,
@@ -511,6 +522,7 @@ const docTemplate = `{
                 "summary": "List files",
                 "parameters": [
                     {
+                        "maximum": 1000000,
                         "minimum": 1,
                         "type": "integer",
                         "default": 1,
@@ -533,6 +545,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/handlers.ListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid pagination parameter",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
                         }
                     },
                     "401": {

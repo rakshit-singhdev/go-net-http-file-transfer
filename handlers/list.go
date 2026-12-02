@@ -5,7 +5,6 @@ import (
 	"file-sharing-server/middleware"
 	"log"
 	"net/http"
-	"strconv"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -17,9 +16,10 @@ import (
 //	@Tags		files
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		page	query		int	false	"Page number (1-based)"			default(1)	minimum(1)
+//	@Param		page	query		int	false	"Page number (1-based)"			default(1)	minimum(1)	maximum(1000000)
 //	@Param		limit	query		int	false	"Items per page (max 100)"	default(50)	minimum(1)	maximum(100)
 //	@Success	200		{object}	ListResponse
+//	@Failure	400		{object}	ErrorResponse	"Invalid pagination parameter"
 //	@Failure	401		{object}	ErrorResponse	"Unauthorized"
 //	@Failure	500		{object}	ErrorResponse	"Unable to retrieve files"
 //	@Router		/api/files [get]

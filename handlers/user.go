@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"strconv"
 
 	"file-sharing-server/middleware"
 	"file-sharing-server/services"
@@ -28,7 +27,7 @@ func NewUserHandler(userService *services.UserService) *UserHandler {
 //	@Tags		admin
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		page	query	int	false	"Page number"				default(1)	minimum(1)
+//	@Param		page	query	int	false	"Page number"				default(1)	minimum(1)	maximum(1000000)
 //	@Param		limit	query	int	false	"Number of users per page"	default(50)	minimum(1)	maximum(100)
 //	@Success	200	{object}	UserListResponse
 //	@Failure	400	{object}	ErrorResponse	"Invalid pagination parameter"
@@ -37,31 +36,13 @@ func NewUserHandler(userService *services.UserService) *UserHandler {
 //	@Failure	500	{object}	ErrorResponse	"Unable to retrieve users"
 //	@Router		/api/admin/users [get]
 func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
-	limit := int64(50)
-	page := int64(1)
-
-	if value := r.URL.Query().Get("limit"); value != "" {
-		parsed, err := strconv.ParseInt(value, 10, 64)
-		if err != nil || parsed < 1 {
-			WriteError(w, http.StatusBadRequest, "INVALID_LIMIT", "Invalid limit")
-			return
-		}
-		if parsed > 100 {
-			parsed = 100
-		}
-		limit = parsed
+	pagination, err := ParsePagination(r)
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "INVALID_PAGINATION", err.Error())
+		return
 	}
 
-	if value := r.URL.Query().Get("page"); value != "" {
-		parsed, err := strconv.ParseInt(value, 10, 64)
-		if err != nil || parsed < 1 || parsed > 1_000_000 {
-			WriteError(w, http.StatusBadRequest, "INVALID_PAGE", "Invalid page")
-			return
-		}
-		page = parsed
-	}
-
-	users, err := h.userService.ListUsers(r.Context(), limit, (page-1)*limit)
+	users, err := h.userService.ListUsers(r.Context(), pagination.Limit, (pagination.Page-1)*pagination.Limit)
 	if err != nil {
 		log.Println("Admin list users error:", err)
 		WriteError(w, http.StatusInternalServerError, "USER_LIST_FAILED", "Unable to retrieve users")
@@ -76,8 +57,8 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	response := UserListResponse{
 		Users: userResponses,
 		Pagination: Pagination{
-			Page:  page,
-			Limit: limit,
+			Page:  pagination.Page,
+			Limit: pagination.Limit,
 			Count: len(users),
 		},
 	}
