@@ -234,6 +234,14 @@ func run() error {
 			http.HandlerFunc(fileHandler.Delete),
 		),
 	)
+	mux.Handle(
+		"GET /api/admin/files",
+		middleware.AuthMiddleware(jwtSecret)(
+			middleware.AdminMiddleware(userRepository)(
+				http.HandlerFunc(fileHandler.AdminListFiles),
+			),
+		),
+	)
 
 	// Swagger UI: http://localhost:<port>/swagger/index.html
 	mux.Handle("GET /swagger/", httpSwagger.Handler(

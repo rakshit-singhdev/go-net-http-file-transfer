@@ -212,6 +212,23 @@ func (s *FileService) ListFiles(
 	return files, nil
 }
 
+func (s *FileService) ListAllFiles(
+	ctx context.Context,
+	limit int64,
+	skip int64,
+) ([]models.File, error) {
+	files, err := s.repository.List(
+		ctx,
+		limit,
+		skip,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list all files: %w", err)
+	}
+
+	return files, nil
+}
+
 // DeleteFile removes a file's metadata and its stored content.
 // Expired files can still be deleted so they can be cleaned up.
 func (s *FileService) DeleteFile(ctx context.Context, publicID string) error {

@@ -46,21 +46,11 @@ func GetLocalIPs() []string {
 }
 
 func GetClientIP(r *http.Request, trustedProxies []*net.IPNet) string {
-	remoteIP := net.ParseIP(r.RemoteAddr)
-
-	if remoteIP == nil {
-		host, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil {
-			return ""
-		}
-		remoteIP = net.ParseIP(host)
-	}
-
+	remoteIP := parseIP(r.RemoteAddr)
 	if remoteIP == nil {
 		return ""
 	}
 
-	// Never trust forwarded headers from an untrusted connection.
 	if !isTrustedProxy(remoteIP, trustedProxies) {
 		return remoteIP.String()
 	}
@@ -70,25 +60,45 @@ func GetClientIP(r *http.Request, trustedProxies []*net.IPNet) string {
 		return remoteIP.String()
 	}
 
-	ips := strings.Split(forwardedFor, ",")
-	currentIP := remoteIP
+	entries := strings.Split(forwardedFor, ",")
+	ips := make([]net.IP, 0, len(entries))
+
+	// Validate every forwarded IP.
+	for _, entry := range entries {
+		ip := net.ParseIP(strings.TrimSpace(entry))
+		if ip == nil {
+			return ""
+		}
+
+		ips = append(ips, ip)
+	}
 
 	// Walk from the nearest proxy towards the original client.
+	currentIP := remoteIP
+
 	for i := len(ips) - 1; i >= 0; i-- {
 		if !isTrustedProxy(currentIP, trustedProxies) {
 			break
 		}
 
-		nextIP := net.ParseIP(strings.TrimSpace(ips[i]))
-		if nextIP == nil {
-			// Invalid forwarded entry: fail closed.
-			return remoteIP.String()
-		}
-
-		currentIP = nextIP
+		currentIP = ips[i]
 	}
 
 	return currentIP.String()
+}
+
+func parseIP(address string) net.IP {
+	ip := net.ParseIP(address)
+	if ip != nil {
+		return ip
+	}
+
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return nil
+	}
+
+	return net.ParseIP(host)
 }
 
 func isTrustedProxy(ip net.IP, trustedProxies []*net.IPNet) bool {

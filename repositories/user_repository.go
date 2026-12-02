@@ -19,7 +19,7 @@ func NewUserRepository(db *mongo.Database) *UserRepository {
 	}
 }
 
-func (r *UserRepository) FindByid(
+func (r *UserRepository) FindByID(
 	ctx context.Context,
 	id bson.ObjectID,
 ) (*models.User, error) {

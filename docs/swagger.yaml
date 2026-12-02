@@ -135,6 +135,44 @@ info:
   title: File Sharing Server API
   version: "1.0"
 paths:
+  /api/admin/files:
+    get:
+      description: Returns files belonging to all users. Admin access required.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 50
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handlers.ListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "403":
+          description: Admin access required
+          schema:
+            type: string
+        "500":
+          description: Unable to retrieve files
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: List all files
+      tags:
+      - admin
   /api/auth/login:
     post:
       consumes:
