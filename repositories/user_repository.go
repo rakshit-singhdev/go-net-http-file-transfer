@@ -11,8 +11,9 @@ import (
 )
 
 type UserRepository struct {
-    collection *mongo.Collection
+	collection *mongo.Collection
 }
+
 func NewUserRepository(db *mongo.Database) *UserRepository {
 	return &UserRepository{
 		collection: db.Collection("users"),
@@ -31,7 +32,7 @@ func (r *UserRepository) FindByID(
 	).Decode(&user)
 
 	if err != nil {
-		if errors.Is(err, mongo.ErrNoDocuments){
+		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, nil
 		}
 		return nil, err
@@ -39,7 +40,6 @@ func (r *UserRepository) FindByID(
 
 	return &user, nil
 }
-
 
 func (r *UserRepository) EnsureIndexes(ctx context.Context) error {
 	indexes := []mongo.IndexModel{
@@ -82,4 +82,31 @@ func (r *UserRepository) FindByEmail(
 	}
 
 	return &user, nil
+}
+
+func (r *UserRepository) List(
+	ctx context.Context,
+	limit int64,
+	skip int64,
+) ([]models.User, error) {
+	cursor, err := r.collection.Find(
+		ctx,
+		bson.D{},
+		options.Find().
+			SetSort(bson.D{{Key: "created_at", Value: -1}}).
+			SetLimit(limit).
+			SetSkip(skip),
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var users []models.User
+
+	if err := cursor.All(ctx, &users); err != nil {
+		return nil, err
+	}
+
+	return users, nil
 }

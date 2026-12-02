@@ -30,3 +30,9 @@ type ListResponse struct {
 	Files      []models.File `json:"files"`
 	Pagination Pagination    `json:"pagination"`
 }
+
+// UserListResponse is returned when an administrator lists users.
+type UserListResponse struct {
+	Users      []AuthUserResponse `json:"users"`
+	Pagination Pagination         `json:"pagination"`
+}

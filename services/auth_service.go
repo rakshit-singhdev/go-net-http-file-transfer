@@ -20,12 +20,13 @@ import (
 var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
 	ErrEmailAlreadyExists = errors.New("email already registered")
-	ErrInvalidInput = errors.New("invalid registration input")
+	ErrInvalidInput       = errors.New("invalid registration input")
 )
 
 type UserRepository interface {
 	Create(ctx context.Context, user models.User) error
 	FindByEmail(ctx context.Context, email string) (*models.User, error)
+	List(ctx context.Context, limit int64, skip int64) ([]models.User, error)
 }
 
 type AuthService struct {
@@ -206,4 +207,17 @@ func secureRandom(destination []byte) (int, error) {
 
 func subtleCompare(a, b []byte) bool {
 	return subtle.ConstantTimeCompare(a, b) == 1
+}
+
+func (s *AuthService) ListUsers(
+	ctx context.Context,
+	limit int64,
+	skip int64,
+) ([]models.User, error) {
+	users, err := s.userRepository.List(ctx, limit, skip)
+	if err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+
+	return users, nil
 }

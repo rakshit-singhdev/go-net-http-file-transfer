@@ -199,6 +199,7 @@ func run() error {
 
 	fileHandler := handlers.NewFileHandler(
 		fileService,
+		authService,
 		helpers.ParseUploadLimit(os.Getenv("MAX_UPLOAD_SIZE"), 2<<20),
 	)
 	authHandler := handlers.NewAuthHandler(authService)

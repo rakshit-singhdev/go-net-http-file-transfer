@@ -113,6 +113,15 @@ definitions:
         example: File uploaded successfully
         type: string
     type: object
+  handlers.UserListResponse:
+    properties:
+      pagination:
+        $ref: '#/definitions/handlers.Pagination'
+      users:
+        items:
+          $ref: '#/definitions/handlers.AuthUserResponse'
+        type: array
+    type: object
   models.File:
     properties:
       contentType:
@@ -242,6 +251,42 @@ paths:
       security:
       - BearerAuth: []
       summary: Get any file's metadata
+      tags:
+      - admin
+  /api/admin/users:
+    get:
+      description: Returns registered users with pagination. Admin access required.
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Number of users per page
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handlers.UserListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "403":
+          description: Admin access required
+          schema:
+            type: string
+        "500":
+          description: Unable to retrieve users
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: List all users
       tags:
       - admin
   /api/auth/login:

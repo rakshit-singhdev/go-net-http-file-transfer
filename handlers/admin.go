@@ -71,3 +71,75 @@ func (h *FileHandler) AdminListFiles(w http.ResponseWriter, r *http.Request) {
 		log.Println("Admin list response encoding error:", err)
 	}
 }
+
+// AdminListUsers godoc
+//
+//	@Summary	List all users
+//	@Description	Returns registered users with pagination. Admin access required.
+//	@Tags		admin
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		page	query	int	false	"Page number"
+//	@Param		limit	query	int	false	"Number of users per page"
+//	@Success	200	{object}	UserListResponse
+//	@Failure	401	{string}	string	"Unauthorized"
+//	@Failure	403	{string}	string	"Admin access required"
+//	@Failure	500	{string}	string	"Unable to retrieve users"
+//	@Router		/api/admin/users [get]
+func (h *FileHandler) AdminListUsers(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	limit := int64(50)
+	page := int64(1)
+
+	if value := r.URL.Query().Get("limit"); value != "" {
+		parsed, err := strconv.ParseInt(value, 10, 64)
+		if err != nil || parsed < 1 {
+			http.Error(w, "Invalid limit", http.StatusBadRequest)
+			return
+		}
+		if parsed > 100 {
+			parsed = 100
+		}
+		limit = parsed
+	}
+
+	if value := r.URL.Query().Get("page"); value != "" {
+		parsed, err := strconv.ParseInt(value, 10, 64)
+		if err != nil || parsed < 1 || parsed > 1_000_000 {
+			http.Error(w, "Invalid page", http.StatusBadRequest)
+			return
+		}
+		page = parsed
+	}
+
+	skip := (page - 1) * limit
+
+	users, err := h.authService.ListUsers(r.Context(), limit, skip)
+	if err != nil {
+		log.Println("Admin list users error:", err)
+		http.Error(w, "Unable to retrieve users", http.StatusInternalServerError)
+		return
+	}
+
+	userResponses := make([]AuthUserResponse, 0, len(users))
+	for i := range users {
+		userResponses = append(userResponses, toAuthUserResponse(&users[i]))
+	}
+
+	response := UserListResponse{
+		Users: userResponses,
+		Pagination: Pagination{
+			Page:  page,
+			Limit: limit,
+			Count: len(users),
+		},
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		log.Println("Admin users response error:", err)
+	}
+}
