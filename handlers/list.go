@@ -24,42 +24,25 @@ import (
 //	@Failure	500		{object}	ErrorResponse	"Unable to retrieve files"
 //	@Router		/api/files [get]
 func (h *FileHandler) List(w http.ResponseWriter, r *http.Request) {
-	limit := int64(50)
-	page := int64(1)
-
-	if value := r.URL.Query().Get("limit"); value != "" {
-		parsed, err := strconv.ParseInt(value, 10, 64)
-		if err == nil && parsed > 0 {
-			limit = parsed
-		}
-	}
 	ownerID, ok := r.Context().Value(
 		middleware.UserIDContextKey,
 	).(bson.ObjectID)
-
 	if !ok {
 		WriteError(w, http.StatusUnauthorized, "UNAUTHORIZED", "Unauthorized")
 		return
 	}
 
-	if limit > 100 {
-		limit = 100
+	pagination, err := ParsePagination(r)
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "INVALID_PAGINATION", err.Error())
+		return
 	}
-
-	if value := r.URL.Query().Get("page"); value != "" {
-		parsed, err := strconv.ParseInt(value, 10, 64)
-		if err == nil && parsed > 0 && parsed <= 1_000_000 {
-			page = parsed
-		}
-	}
-
-	skip := (page - 1) * limit
 
 	files, err := h.fileServices.ListFiles(
 		r.Context(),
 		ownerID,
-		limit,
-		skip,
+		pagination.Limit,
+		pagination.Skip,
 	)
 
 	if err != nil {
@@ -73,8 +56,8 @@ func (h *FileHandler) List(w http.ResponseWriter, r *http.Request) {
 	response := ListResponse{
 		Files: files,
 		Pagination: Pagination{
-			Page:  page,
-			Limit: limit,
+			Page:  pagination.Page,
+			Limit: pagination.Limit,
 			Count: len(files),
 		},
 	}

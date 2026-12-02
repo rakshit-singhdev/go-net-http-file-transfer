@@ -5,6 +5,7 @@ import (
 	"errors"
 	"file-sharing-server/models"
 	"file-sharing-server/services"
+	"io"
 	"net/http"
 	"strings"
 )
@@ -58,17 +59,32 @@ type LoginResponse struct {
 //	@Produce		json
 //	@Param			request	body		RegisterRequest	true	"Registration details"
 //	@Success		201		{object}	RegisterResponse
-//	@Failure		400		{object}	ErrorResponse	"Invalid registration input"
+//	@Failure		400		{object}	ErrorResponse	"Invalid request body, invalid email address, or invalid registration input"
 //	@Failure		409		{object}	ErrorResponse	"Email already registered"
 //	@Failure		500		{object}	ErrorResponse	"Registration failed"
 //	@Router			/api/auth/register [post]
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req RegisterRequest
 
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	if err := DecodeJSON(w, r, &req); err != nil {
+		var maxBytesErr *http.MaxBytesError
 
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteError(w, http.StatusBadRequest, "INVALID_REQUEST_BODY", "Invalid Request Body")
+		if errors.As(err, &maxBytesErr) {
+			WriteError(w, http.StatusRequestEntityTooLarge, "REQUEST_TOO_LARGE", "Request body too large")
+			return
+		}
+
+		WriteError(w, http.StatusBadRequest, "INVALID_REQUEST_BODY", "Invalid request body")
+		return
+	}
+
+	if !IsValidEmail(req.Email) {
+		WriteError(w, http.StatusBadRequest, "INVALID_EMAIL", "Invalid email address")
+		return
+	}
+
+	if req.Password == "" || len(req.Password) > 128 {
+		WriteError(w, http.StatusBadRequest, "INVALID_CREDENTIALS_INPUT", "Invalid email or password")
 		return
 	}
 
@@ -105,22 +121,31 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 //	@Produce		json
 //	@Param			request	body		LoginRequest	true	"Login details"
 //	@Success		200		{object}	LoginResponse
-//	@Failure		400		{object}	ErrorResponse	"Email and password are required"
+//	@Failure		400		{object}	ErrorResponse	"Invalid request body, email and password are required, or invalid email address"
 //	@Failure		401		{object}	ErrorResponse	"Invalid email or password"
 //	@Failure		500		{object}	ErrorResponse	"Login failed"
 //	@Router			/api/auth/login [post]
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var req LoginRequest
 
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	if err := DecodeJSON(w, r, &req); err != nil {
+		var maxBytesErr *http.MaxBytesError
 
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteError(w, http.StatusBadRequest, "INVALID_REQUEST_BODY", "Invalid request Body")
+		if errors.As(err, &maxBytesErr) {
+			WriteError(w, http.StatusRequestEntityTooLarge, "REQUEST_TOO_LARGE", "Request body too large")
+			return
+		}
+
+		WriteError(w, http.StatusBadRequest, "INVALID_REQUEST_BODY", "Invalid request body")
+		return
+	}
+	if strings.TrimSpace(req.Email) == "" || req.Password == "" {
+		WriteError(w, http.StatusBadRequest, "CREDENTIALS_REQUIRED", "Email and password are required")
 		return
 	}
 
-	if strings.TrimSpace(req.Email) == "" || req.Password == "" {
-		WriteError(w, http.StatusBadRequest, "CREDENTIALS_REQUIRED", "Email and password are required")
+	if !IsValidEmail(req.Email) {
+		WriteError(w, http.StatusBadRequest, "INVALID_EMAIL", "Invalid email address")
 		return
 	}
 
@@ -155,4 +180,25 @@ func toAuthUserResponse(user *models.User) AuthUserResponse {
 		Role:      user.Role,
 		CreatedAt: user.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
+}
+
+func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(dst); err != nil {
+		return err
+	}
+
+	// Reject multiple JSON values in the same request.
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return errors.New("request body must contain only one JSON value")
+		}
+		return err
+	}
+
+	return nil
 }

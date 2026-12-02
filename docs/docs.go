@@ -422,7 +422,7 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Email and password are required",
+                        "description": "Invalid request body, email and password are required, or invalid email address",
                         "schema": {
                             "$ref": "#/definitions/handlers.ErrorResponse"
                         }
@@ -474,7 +474,7 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Invalid registration input",
+                        "description": "Invalid request body, invalid email address, or invalid registration input",
                         "schema": {
                             "$ref": "#/definitions/handlers.ErrorResponse"
                         }
