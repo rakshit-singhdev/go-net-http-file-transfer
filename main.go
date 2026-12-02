@@ -258,6 +258,14 @@ func run() error {
 			),
 		),
 	)
+	mux.Handle(
+		"GET /api/admin/users/{id}",
+		middleware.AuthMiddleware(jwtSecret)(
+			middleware.AdminMiddleware(userRepository)(
+				http.HandlerFunc(fileHandler.AdminGetUser),
+			),
+		),
+	)
 
 	// Swagger UI: http://localhost:<port>/swagger/index.html
 	mux.Handle("GET /swagger/", httpSwagger.Handler(

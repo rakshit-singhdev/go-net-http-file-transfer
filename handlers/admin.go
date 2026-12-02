@@ -2,9 +2,14 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
+
+	"file-sharing-server/services"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 // AdminListFiles godoc
@@ -141,5 +146,51 @@ func (h *FileHandler) AdminListUsers(
 
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		log.Println("Admin users response error:", err)
+	}
+}
+
+// AdminGetUser godoc
+//
+//	@Summary	Get user details
+//	@Description	Returns details of a registered user. Admin access required.
+//	@Tags		admin
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		id	path		string	true	"User ID"
+//	@Success	200	{object}	AuthUserResponse
+//	@Failure	400	{string}	string	"Invalid user ID"
+//	@Failure	401	{string}	string	"Unauthorized"
+//	@Failure	403	{string}	string	"Admin access required"
+//	@Failure	404	{string}	string	"User not found"
+//	@Failure	500	{string}	string	"Unable to retrieve user"
+//	@Router		/api/admin/users/{id} [get]
+func (h *FileHandler) AdminGetUser(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	id, err := bson.ObjectIDFromHex(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
+
+	user, err := h.authService.GetUserByID(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, services.ErrUserNotFound) {
+			http.Error(w, "User not found", http.StatusNotFound)
+			return
+		}
+
+		log.Println("Admin get user error:", err)
+		http.Error(w, "Unable to retrieve user", http.StatusInternalServerError)
+		return
+	}
+
+	response := toAuthUserResponse(user)
+
+	w.Header().Set("Content-Type", "application/json")
+
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		log.Println("Admin user response error:", err)
 	}
 }

@@ -21,11 +21,13 @@ var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
 	ErrEmailAlreadyExists = errors.New("email already registered")
 	ErrInvalidInput       = errors.New("invalid registration input")
+	ErrUserNotFound       = errors.New("user not found")
 )
 
 type UserRepository interface {
 	Create(ctx context.Context, user models.User) error
 	FindByEmail(ctx context.Context, email string) (*models.User, error)
+	FindByID(ctx context.Context, id bson.ObjectID) (*models.User, error)
 	List(ctx context.Context, limit int64, skip int64) ([]models.User, error)
 }
 
@@ -33,6 +35,22 @@ type AuthService struct {
 	userRepository UserRepository
 	jwtSecret      []byte
 	tokenDuration  time.Duration
+}
+
+func (s *AuthService) GetUserByID(
+	ctx context.Context,
+	id bson.ObjectID,
+) (*models.User, error) {
+	user, err := s.userRepository.FindByID(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("get user by ID: %w", err)
+	}
+
+	if user == nil {
+		return nil, ErrUserNotFound
+	}
+
+	return user, nil
 }
 
 func NewAuthService(
