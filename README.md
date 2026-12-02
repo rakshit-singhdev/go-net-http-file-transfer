@@ -10,3 +10,11 @@ After changing handler annotations, regenerate the spec:
 go install github.com/swaggo/swag/cmd/swag@latest
 swag init -g main.go -o docs
 ```
+
+## Initial administrator
+
+On startup, the application checks whether an administrator account exists. If
+none exists, it prompts in the terminal for an email address and a password of
+at least eight characters. Password input is hidden. The same setup runs with
+`go run .` and `air`. Start it from an interactive terminal; startup stops with
+an error if no administrator exists and standard input is not a terminal.

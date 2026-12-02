@@ -158,6 +158,10 @@ func run() error {
 	)
 	userService := services.NewUserService(userRepository)
 
+	if err := ensureAdminAccount(ctx, userService); err != nil {
+		return err
+	}
+
 	log.Println("File service initialized with TTL", fileTTL)
 
 	// Apply the current TTL to files uploaded before it was changed

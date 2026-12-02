@@ -85,6 +85,21 @@ func (r *UserRepository) FindByEmail(
 	return &user, nil
 }
 
+func (r *UserRepository) HasAdmin(ctx context.Context) (bool, error) {
+	err := r.collection.FindOne(
+		ctx,
+		bson.D{{Key: "role", Value: models.RoleAdmin}},
+	).Err()
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
 func (r *UserRepository) List(
 	ctx context.Context,
 	limit int64,
