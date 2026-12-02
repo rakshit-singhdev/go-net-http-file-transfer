@@ -5,10 +5,16 @@ import (
 	"net"
 	"os"
 	"strings"
+	"time"
+
+	"file-sharing-server/helpers"
 )
 
 type Config struct {
-	TrustedProxies []*net.IPNet
+	TrustedProxies  []*net.IPNet
+	FileTTL         time.Duration
+	CleanupInterval time.Duration
+	CleanupTimeout  time.Duration
 }
 
 func parseTrustedProxies(value string) ([]*net.IPNet, error) {
@@ -60,5 +66,17 @@ func Load() (Config, error) {
 
 	return Config{
 		TrustedProxies: trustedProxies,
+		FileTTL: helpers.ParseDuration(
+			os.Getenv("FILE_TTL"),
+			30*time.Second,
+		),
+		CleanupInterval: helpers.ParseDuration(
+			os.Getenv("CLEANUP_INTERVAL"),
+			time.Minute,
+		),
+		CleanupTimeout: helpers.ParseDuration(
+			os.Getenv("CLEANUP_TIMEOUT"),
+			30*time.Second,
+		),
 	}, nil
 }

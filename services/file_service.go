@@ -269,44 +269,44 @@ func fileCacheKey(publicID string) string {
 }
 
 func (s *FileService) DeleteFileByOwner(
-    ctx context.Context,
-    publicID string,
-    ownerID bson.ObjectID,
+	ctx context.Context,
+	publicID string,
+	ownerID bson.ObjectID,
 ) error {
 
-    file, err := s.repository.FindByPublicID(ctx, publicID)
-    if err != nil {
-        return fmt.Errorf("find file metadata: %w", err)
-    }
+	file, err := s.repository.FindByPublicID(ctx, publicID)
+	if err != nil {
+		return fmt.Errorf("find file metadata: %w", err)
+	}
 
-    if file == nil || file.OwnerID != ownerID {
-        return ErrFileNotFound
-    }
+	if file == nil || file.OwnerID != ownerID {
+		return ErrFileNotFound
+	}
 
-    deleted, err := s.repository.DeleteByPublicIDAndOwner(
-        ctx,
-        publicID,
-        ownerID,
-    )
-    if err != nil {
-        return fmt.Errorf("delete file metadata: %w", err)
-    }
+	deleted, err := s.repository.DeleteByPublicIDAndOwner(
+		ctx,
+		publicID,
+		ownerID,
+	)
+	if err != nil {
+		return fmt.Errorf("delete file metadata: %w", err)
+	}
 
-    if !deleted {
-        return ErrFileNotFound
-    }
+	if !deleted {
+		return ErrFileNotFound
+	}
 
-    // Invalidate cached metadata.
-    if s.cache != nil {
-        _ = s.cache.Delete(ctx, fileCacheKey(publicID))
-    }
+	// Invalidate cached metadata.
+	if s.cache != nil {
+		_ = s.cache.Delete(ctx, fileCacheKey(publicID))
+	}
 
-    // Delete the physical file.
-    if err := s.storage.Delete(ctx, file.StorageKey); err != nil {
-        return fmt.Errorf("delete stored file: %w", err)
-    }
+	// Delete the physical file.
+	if err := s.storage.Delete(ctx, file.StorageKey); err != nil {
+		return fmt.Errorf("delete stored file: %w", err)
+	}
 
-    return nil
+	return nil
 }
 
 func (s *FileService) GetMetadata(

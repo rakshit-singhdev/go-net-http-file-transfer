@@ -143,8 +143,7 @@ func run() error {
 	log.Println("JWT configuration initialized with duration", tokenDuration)
 
 	// File service
-	// fileTTL := helpers.ParseDuration(os.Getenv("FILE_TTL"), 24*time.Hour)
-	fileTTL := helpers.ParseDuration(os.Getenv("FILE_TTL"), 30*time.Second)
+	fileTTL := appConfig.FileTTL
 
 	fileService := services.NewFileService(
 		fileRepository,
@@ -163,8 +162,7 @@ func run() error {
 	// Apply the current TTL to files uploaded before it was changed
 	ttlCtx, ttlCancel := context.WithTimeout(
 		context.Background(),
-		// 24*time.Hour,
-		30*time.Second,
+		appConfig.CleanupTimeout,
 	)
 
 	updated, err := fileService.ApplyTTLToAllFiles(ttlCtx)
@@ -185,7 +183,8 @@ func run() error {
 	go services.RunCleanupWorker(
 		cleanupCtx,
 		fileService,
-		time.Minute,
+		appConfig.CleanupInterval,
+		appConfig.CleanupTimeout,
 	)
 
 	log.Println("Cleanup worker started")
@@ -239,6 +238,14 @@ func run() error {
 		middleware.AuthMiddleware(jwtSecret)(
 			middleware.AdminMiddleware(userRepository)(
 				http.HandlerFunc(fileHandler.AdminListFiles),
+			),
+		),
+	)
+	mux.Handle(
+		"DELETE /api/admin/files/{id}",
+		middleware.AuthMiddleware(jwtSecret)(
+			middleware.AdminMiddleware(userRepository)(
+				http.HandlerFunc(fileHandler.AdminDeleteFile),
 			),
 		),
 	)

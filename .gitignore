@@ -26,6 +26,7 @@ vendor/
 # Environment and local configuration
 .env
 .env.*
+!.env.example
 *.local
 
 # Logs
