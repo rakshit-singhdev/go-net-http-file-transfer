@@ -38,7 +38,9 @@ func NewFileHandler(
 //	@Param			file	formData	file	true	"File to upload"
 //	@Success		201		{object}	UploadResponse
 //	@Failure		400		{string}	string	"Invalid multipart request or file is required"
+//	@Failure		401		{string}	string	"Missing or invalid bearer token"
 //	@Failure		413		{string}	string	"File too large"
+//	@Failure		429		{string}	string	"Upload rate limit exceeded"
 //	@Failure		500		{string}	string	"Unable to upload file"
 //	@Router			/api/files [post]
 func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {

@@ -2,6 +2,11 @@ package handlers
 
 import "file-sharing-server/models"
 
+// ErrorResponse describes an API error returned as JSON.
+type ErrorResponse struct {
+	Error string `json:"error" example:"Invalid request"`
+}
+
 // UploadResponse is returned after a successful upload.
 type UploadResponse struct {
 	Message string       `json:"message" example:"File uploaded successfully"`

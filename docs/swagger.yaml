@@ -3,14 +3,30 @@ definitions:
   handlers.AuthUserResponse:
     properties:
       createdAt:
+        example: "2026-12-02T11:30:00Z"
+        format: date-time
         type: string
       email:
+        example: jane@example.com
+        format: email
         type: string
       id:
+        example: 507f1f77bcf86cd799439011
         type: string
       name:
+        example: Jane Doe
         type: string
       role:
+        enum:
+        - user
+        - admin
+        example: user
+        type: string
+    type: object
+  handlers.ErrorResponse:
+    properties:
+      error:
+        example: Invalid request
         type: string
     type: object
   handlers.ListResponse:
@@ -25,15 +41,23 @@ definitions:
   handlers.LoginRequest:
     properties:
       email:
+        example: jane@example.com
+        format: email
         type: string
       password:
+        example: a-strong-password
         type: string
+    required:
+    - email
+    - password
     type: object
   handlers.LoginResponse:
     properties:
       message:
+        example: Login successful
         type: string
       token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
         type: string
       user:
         $ref: '#/definitions/handlers.AuthUserResponse'
@@ -58,15 +82,25 @@ definitions:
   handlers.RegisterRequest:
     properties:
       email:
+        example: jane@example.com
+        format: email
         type: string
       name:
+        example: Jane Doe
         type: string
       password:
+        example: a-strong-password
+        minLength: 8
         type: string
+    required:
+    - email
+    - name
+    - password
     type: object
   handlers.RegisterResponse:
     properties:
       message:
+        example: Registration successful
         type: string
       user:
         $ref: '#/definitions/handlers.AuthUserResponse'
@@ -96,7 +130,8 @@ definitions:
     type: object
 info:
   contact: {}
-  description: Upload, inspect and download temporary files.
+  description: Upload, list, inspect, download, and delete temporary files. Most file
+    operations require a JWT bearer token.
   title: File Sharing Server API
   version: "1.0"
 paths:
@@ -122,21 +157,15 @@ paths:
         "400":
           description: Email and password are required
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/handlers.ErrorResponse'
         "401":
           description: Invalid email or password
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Login failed
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/handlers.ErrorResponse'
       summary: Authenticate a user
       tags:
       - auth
@@ -162,26 +191,22 @@ paths:
         "400":
           description: Invalid registration input
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/handlers.ErrorResponse'
         "409":
           description: Email already registered
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/handlers.ErrorResponse'
         "500":
           description: Registration failed
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/handlers.ErrorResponse'
       summary: Register a new user
       tags:
       - auth
   /api/files:
     get:
+      description: Returns files owned by the authenticated user, ordered by newest
+        first.
       parameters:
       - default: 1
         description: Page number (1-based)
@@ -238,8 +263,16 @@ paths:
           description: Invalid multipart request or file is required
           schema:
             type: string
+        "401":
+          description: Missing or invalid bearer token
+          schema:
+            type: string
         "413":
           description: File too large
+          schema:
+            type: string
+        "429":
+          description: Upload rate limit exceeded
           schema:
             type: string
         "500":
@@ -253,15 +286,22 @@ paths:
       - files
   /api/files/{id}:
     delete:
+      description: Deletes a file owned by the authenticated user.
       parameters:
       - description: File ID
         in: path
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
         "204":
           description: File deleted
+        "401":
+          description: Missing or invalid bearer token
+          schema:
+            type: string
         "404":
           description: File not found
           schema:
@@ -270,10 +310,13 @@ paths:
           description: Unable to delete file
           schema:
             type: string
+      security:
+      - BearerAuth: []
       summary: Delete a file
       tags:
       - files
     get:
+      description: Returns metadata for a file owned by the authenticated user.
       parameters:
       - description: File ID
         in: path
@@ -314,15 +357,38 @@ paths:
         name: id
         required: true
         type: string
+      - description: Byte range in the form bytes=start-end
+        in: header
+        name: Range
+        type: string
       produces:
       - application/octet-stream
       responses:
         "200":
           description: OK
+          headers:
+            Content-Disposition:
+              description: Attachment filename
+              type: string
+          schema:
+            type: file
+        "206":
+          description: Partial file content
+          headers:
+            Content-Disposition:
+              description: Attachment filename
+              type: string
+            Content-Range:
+              description: The requested byte range
+              type: string
           schema:
             type: file
         "404":
           description: File not found
+          schema:
+            type: string
+        "416":
+          description: Requested range not satisfiable
           schema:
             type: string
         "500":
@@ -332,6 +398,9 @@ paths:
       summary: Download a file
       tags:
       - files
+schemes:
+- http
+- https
 securityDefinitions:
   BearerAuth:
     description: Enter "Bearer" followed by a space and your JWT.

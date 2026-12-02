@@ -192,25 +192,24 @@ func (s *FileService) OpenDownload(
 	return file, content, nil
 }
 
-
 func (s *FileService) ListFiles(
-    ctx context.Context,
-    ownerID bson.ObjectID,
-    limit int64,
-    skip int64,
+	ctx context.Context,
+	ownerID bson.ObjectID,
+	limit int64,
+	skip int64,
 ) ([]models.File, error) {
 
-    files, err := s.repository.ListByOwner(
-        ctx,
-        ownerID,
-        limit,
-        skip,
-    )
-    if err != nil {
-        return nil, fmt.Errorf("list files: %w", err)
-    }
+	files, err := s.repository.ListByOwner(
+		ctx,
+		ownerID,
+		limit,
+		skip,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list files: %w", err)
+	}
 
-    return files, nil
+	return files, nil
 }
 
 // DeleteFile removes a file's metadata and its stored content.
@@ -250,6 +249,47 @@ func (s *FileService) DeleteFile(ctx context.Context, publicID string) error {
 
 func fileCacheKey(publicID string) string {
 	return "files:metadata:" + publicID
+}
+
+func (s *FileService) DeleteFileByOwner(
+    ctx context.Context,
+    publicID string,
+    ownerID bson.ObjectID,
+) error {
+
+    file, err := s.repository.FindByPublicID(ctx, publicID)
+    if err != nil {
+        return fmt.Errorf("find file metadata: %w", err)
+    }
+
+    if file == nil || file.OwnerID != ownerID {
+        return ErrFileNotFound
+    }
+
+    deleted, err := s.repository.DeleteByPublicIDAndOwner(
+        ctx,
+        publicID,
+        ownerID,
+    )
+    if err != nil {
+        return fmt.Errorf("delete file metadata: %w", err)
+    }
+
+    if !deleted {
+        return ErrFileNotFound
+    }
+
+    // Invalidate cached metadata.
+    if s.cache != nil {
+        _ = s.cache.Delete(ctx, fileCacheKey(publicID))
+    }
+
+    // Delete the physical file.
+    if err := s.storage.Delete(ctx, file.StorageKey); err != nil {
+        return fmt.Errorf("delete stored file: %w", err)
+    }
+
+    return nil
 }
 
 func (s *FileService) GetMetadata(
@@ -311,21 +351,21 @@ func (s *FileService) GetMetadata(
 }
 
 func (s *FileService) GetMetadataByOwner(
-    ctx context.Context,
-    publicID string,
-    ownerID bson.ObjectID,
+	ctx context.Context,
+	publicID string,
+	ownerID bson.ObjectID,
 ) (*models.File, error) {
 
-    file, err := s.GetMetadata(ctx, publicID)
-    if err != nil {
-        return nil, err
-    }
+	file, err := s.GetMetadata(ctx, publicID)
+	if err != nil {
+		return nil, err
+	}
 
-    if file.OwnerID != ownerID {
-        return nil, ErrFileNotFound
-    }
+	if file.OwnerID != ownerID {
+		return nil, ErrFileNotFound
+	}
 
-    return file, nil
+	return file, nil
 }
 
 // ApplyTTLToAllFiles makes the current TTL apply to files uploaded

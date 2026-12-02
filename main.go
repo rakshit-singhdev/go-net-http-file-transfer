@@ -27,8 +27,9 @@ import (
 
 //	@title			File Sharing Server API
 //	@version		1.0
-//	@description	Upload, inspect and download temporary files.
+//	@description	Upload, list, inspect, download, and delete temporary files. Most file operations require a JWT bearer token.
 //	@BasePath		/
+//	@Schemes		http https
 //
 //	@securityDefinitions.apikey	BearerAuth
 //	@in							header
@@ -214,7 +215,12 @@ func run() error {
 		),
 	)
 	mux.HandleFunc("GET /api/files/{id}/download", fileHandler.Download)
-	mux.HandleFunc("DELETE /api/files/{id}", fileHandler.Delete)
+	mux.Handle(
+		"DELETE /api/files/{id}",
+		middleware.AuthMiddleware(jwtSecret)(
+			http.HandlerFunc(fileHandler.Delete),
+		),
+	)
 
 	// Swagger UI: http://localhost:<port>/swagger/index.html
 	mux.Handle("GET /swagger/", httpSwagger.Handler(

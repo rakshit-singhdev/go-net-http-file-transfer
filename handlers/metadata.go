@@ -14,6 +14,7 @@ import (
 // GetMetadata godoc
 //
 //	@Summary	Get file metadata
+//	@Description	Returns metadata for a file owned by the authenticated user.
 //	@Tags		files
 //	@Produce	json
 //	@Security	BearerAuth
@@ -30,11 +31,11 @@ func (h *FileHandler) GetMetadata(
 	ownerID, ok := r.Context().Value(
 		middleware.UserIDContextKey,
 	).(bson.ObjectID)
-
 	if !ok {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
+
 	id := r.PathValue("id")
 
 	file, err := h.fileServices.GetMetadataByOwner(r.Context(), id, ownerID)

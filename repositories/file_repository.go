@@ -181,6 +181,26 @@ func (r *FileRepository) DeleteByPublicID(
 	return result.DeletedCount > 0, nil
 }
 
+func (r *FileRepository) DeleteByPublicIDAndOwner(
+    ctx context.Context,
+    publicID string,
+    ownerID bson.ObjectID,
+) (bool, error) {
+
+    result, err := r.collection.DeleteOne(
+        ctx,
+        bson.D{
+            {Key: "public_id", Value: publicID},
+            {Key: "owner_id", Value: ownerID},
+        },
+    )
+    if err != nil {
+        return false, err
+    }
+
+    return result.DeletedCount > 0, nil
+}
+
 func (r *FileRepository) ListExpired(
     ctx context.Context,
     now time.Time,

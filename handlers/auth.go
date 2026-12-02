@@ -20,32 +20,32 @@ func NewAuthHandler(authService *services.AuthService) *AuthHandler {
 }
 
 type RegisterRequest struct {
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	Name     string `json:"name" example:"Jane Doe" binding:"required"`
+	Email    string `json:"email" example:"jane@example.com" format:"email" binding:"required"`
+	Password string `json:"password" example:"a-strong-password" binding:"required" minLength:"8"`
 }
 
 type LoginRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	Email    string `json:"email" example:"jane@example.com" format:"email" binding:"required"`
+	Password string `json:"password" example:"a-strong-password" binding:"required"`
 }
 
 type AuthUserResponse struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Email     string `json:"email"`
-	Role      string `json:"role"`
-	CreatedAt string `json:"createdAt"`
+	ID        string `json:"id" example:"507f1f77bcf86cd799439011"`
+	Name      string `json:"name" example:"Jane Doe"`
+	Email     string `json:"email" example:"jane@example.com" format:"email"`
+	Role      string `json:"role" example:"user" enums:"user,admin"`
+	CreatedAt string `json:"createdAt" example:"2026-12-02T11:30:00Z" format:"date-time"`
 }
 
 type RegisterResponse struct {
-	Message string           `json:"message"`
+	Message string           `json:"message" example:"Registration successful"`
 	User    AuthUserResponse `json:"user"`
 }
 
 type LoginResponse struct {
-	Message string           `json:"message"`
-	Token   string           `json:"token"`
+	Message string           `json:"message" example:"Login successful"`
+	Token   string           `json:"token" example:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."`
 	User    AuthUserResponse `json:"user"`
 }
 
@@ -58,9 +58,9 @@ type LoginResponse struct {
 //	@Produce		json
 //	@Param			request	body		RegisterRequest	true	"Registration details"
 //	@Success		201		{object}	RegisterResponse
-//	@Failure		400		{object}	map[string]string	"Invalid registration input"
-//	@Failure		409		{object}	map[string]string	"Email already registered"
-//	@Failure		500		{object}	map[string]string	"Registration failed"
+//	@Failure		400		{object}	ErrorResponse	"Invalid registration input"
+//	@Failure		409		{object}	ErrorResponse	"Email already registered"
+//	@Failure		500		{object}	ErrorResponse	"Registration failed"
 //	@Router			/api/auth/register [post]
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req RegisterRequest
@@ -113,9 +113,9 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 //	@Produce		json
 //	@Param			request	body		LoginRequest	true	"Login details"
 //	@Success		200		{object}	LoginResponse
-//	@Failure		400		{object}	map[string]string	"Email and password are required"
-//	@Failure		401		{object}	map[string]string	"Invalid email or password"
-//	@Failure		500		{object}	map[string]string	"Login failed"
+//	@Failure		400		{object}	ErrorResponse	"Email and password are required"
+//	@Failure		401		{object}	ErrorResponse	"Invalid email or password"
+//	@Failure		500		{object}	ErrorResponse	"Login failed"
 //	@Router			/api/auth/login [post]
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var req LoginRequest

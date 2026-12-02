@@ -13,6 +13,7 @@ import (
 // List godoc
 //
 //	@Summary	List files
+//	@Description	Returns files owned by the authenticated user, ordered by newest first.
 //	@Tags		files
 //	@Produce	json
 //	@Security	BearerAuth
