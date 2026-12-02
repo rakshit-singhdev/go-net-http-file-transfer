@@ -245,7 +245,7 @@ paths:
       consumes:
       - multipart/form-data
       description: Uploads a file via multipart/form-data. The file expires after
-        the configured TTL.
+        the configured TTL. Limited to 10 uploads per minute per client IP.
       parameters:
       - description: File to upload
         in: formData
@@ -257,6 +257,13 @@ paths:
       responses:
         "201":
           description: Created
+          headers:
+            X-RateLimit-Limit:
+              description: Maximum uploads allowed in the window
+              type: integer
+            X-RateLimit-Remaining:
+              description: Uploads remaining in the current window
+              type: integer
           schema:
             $ref: '#/definitions/handlers.UploadResponse'
         "400":
@@ -273,6 +280,16 @@ paths:
             type: string
         "429":
           description: Upload rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets
+              type: integer
+            X-RateLimit-Limit:
+              description: Maximum uploads allowed in the window
+              type: integer
+            X-RateLimit-Remaining:
+              description: Uploads remaining in the current window
+              type: integer
           schema:
             type: string
         "500":

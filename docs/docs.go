@@ -180,7 +180,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Uploads a file via multipart/form-data. The file expires after the configured TTL.",
+                "description": "Uploads a file via multipart/form-data. The file expires after the configured TTL. Limited to 10 uploads per minute per client IP.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -205,6 +205,16 @@ const docTemplate = `{
                         "description": "Created",
                         "schema": {
                             "$ref": "#/definitions/handlers.UploadResponse"
+                        },
+                        "headers": {
+                            "X-RateLimit-Limit": {
+                                "type": "integer",
+                                "description": "Maximum uploads allowed in the window"
+                            },
+                            "X-RateLimit-Remaining": {
+                                "type": "integer",
+                                "description": "Uploads remaining in the current window"
+                            }
                         }
                     },
                     "400": {
@@ -229,6 +239,20 @@ const docTemplate = `{
                         "description": "Upload rate limit exceeded",
                         "schema": {
                             "type": "string"
+                        },
+                        "headers": {
+                            "Retry-After": {
+                                "type": "integer",
+                                "description": "Seconds until the rate limit window resets"
+                            },
+                            "X-RateLimit-Limit": {
+                                "type": "integer",
+                                "description": "Maximum uploads allowed in the window"
+                            },
+                            "X-RateLimit-Remaining": {
+                                "type": "integer",
+                                "description": "Uploads remaining in the current window"
+                            }
                         }
                     },
                     "500": {

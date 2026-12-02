@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"file-sharing-server/cache"
+	"file-sharing-server/config"
 	"file-sharing-server/database"
 	"file-sharing-server/handlers"
 	"file-sharing-server/helpers"
@@ -40,6 +41,13 @@ func run() error {
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found; using environment variables")
 	}
+
+	appConfig, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	log.Printf("Trusted proxies configured: %d", len(appConfig.TrustedProxies))
 
 	// Root application context
 	ctx := context.Background()
@@ -199,7 +207,12 @@ func run() error {
 	mux.HandleFunc("POST /api/auth/register", authHandler.Register)
 	mux.HandleFunc("POST /api/auth/login", authHandler.Login)
 
-	mux.Handle("POST /api/files", middleware.RateLimitMiddleware(redisClient, 10, time.Minute)(middleware.AuthMiddleware(jwtSecret)(
+	mux.Handle("POST /api/files", middleware.RateLimitMiddleware(
+		redisClient,
+		10,
+		time.Minute,
+		appConfig.TrustedProxies,
+	)(middleware.AuthMiddleware(jwtSecret)(
 		http.HandlerFunc(fileHandler.Upload),
 	)))
 	mux.Handle(

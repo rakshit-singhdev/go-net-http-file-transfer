@@ -30,17 +30,22 @@ func NewFileHandler(
 // Upload godoc
 //
 //	@Summary		Upload a file
-//	@Description	Uploads a file via multipart/form-data. The file expires after the configured TTL.
+//	@Description	Uploads a file via multipart/form-data. The file expires after the configured TTL. Limited to 10 uploads per minute per client IP.
 //	@Tags			files
 //	@Accept			multipart/form-data
 //	@Produce		json
 //	@Security		BearerAuth
 //	@Param			file	formData	file	true	"File to upload"
 //	@Success		201		{object}	UploadResponse
+//	@Header			201		{integer}	X-RateLimit-Limit		"Maximum uploads allowed in the window"
+//	@Header			201		{integer}	X-RateLimit-Remaining	"Uploads remaining in the current window"
 //	@Failure		400		{string}	string	"Invalid multipart request or file is required"
 //	@Failure		401		{string}	string	"Missing or invalid bearer token"
 //	@Failure		413		{string}	string	"File too large"
 //	@Failure		429		{string}	string	"Upload rate limit exceeded"
+//	@Header			429		{integer}	X-RateLimit-Limit		"Maximum uploads allowed in the window"
+//	@Header			429		{integer}	X-RateLimit-Remaining	"Uploads remaining in the current window"
+//	@Header			429		{integer}	Retry-After				"Seconds until the rate limit window resets"
 //	@Failure		500		{string}	string	"Unable to upload file"
 //	@Router			/api/files [post]
 func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
