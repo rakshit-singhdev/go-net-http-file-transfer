@@ -14,18 +14,15 @@ import (
 
 type FileHandler struct {
 	fileServices  *services.FileService
-	authService   *services.AuthService
 	maxUploadSize int64
 }
 
 func NewFileHandler(
 	fileServices *services.FileService,
-	authService *services.AuthService,
 	maxUploadSize int64,
 ) *FileHandler {
 	return &FileHandler{
 		fileServices:  fileServices,
-		authService:   authService,
 		maxUploadSize: maxUploadSize,
 	}
 }

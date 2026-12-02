@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"file-sharing-server/models"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -109,4 +110,26 @@ func (r *UserRepository) List(
 	}
 
 	return users, nil
+}
+
+func (r *UserRepository) UpdateRole(
+	ctx context.Context,
+	id bson.ObjectID,
+	role string,
+) (bool, error) {
+	result, err := r.collection.UpdateOne(
+		ctx,
+		bson.D{{Key: "_id", Value: id}},
+		bson.D{
+			{Key: "$set", Value: bson.D{
+				{Key: "role", Value: role},
+				{Key: "updated_at", Value: time.Now().UTC()},
+			}},
+		},
+	)
+	if err != nil {
+		return false, err
+	}
+
+	return result.MatchedCount > 0, nil
 }

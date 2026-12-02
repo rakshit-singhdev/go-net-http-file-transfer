@@ -156,6 +156,7 @@ func run() error {
 		jwtSecret,
 		tokenDuration,
 	)
+	userService := services.NewUserService(userRepository)
 
 	log.Println("File service initialized with TTL", fileTTL)
 
@@ -199,10 +200,10 @@ func run() error {
 
 	fileHandler := handlers.NewFileHandler(
 		fileService,
-		authService,
 		helpers.ParseUploadLimit(os.Getenv("MAX_UPLOAD_SIZE"), 2<<20),
 	)
 	authHandler := handlers.NewAuthHandler(authService)
+	userHandler := handlers.NewUserHandler(userService)
 
 	mux.HandleFunc("POST /api/auth/register", authHandler.Register)
 	mux.HandleFunc("POST /api/auth/login", authHandler.Login)
@@ -259,10 +260,26 @@ func run() error {
 		),
 	)
 	mux.Handle(
+		"GET /api/admin/users",
+		middleware.AuthMiddleware(jwtSecret)(
+			middleware.AdminMiddleware(userRepository)(
+				http.HandlerFunc(userHandler.ListUsers),
+			),
+		),
+	)
+	mux.Handle(
 		"GET /api/admin/users/{id}",
 		middleware.AuthMiddleware(jwtSecret)(
 			middleware.AdminMiddleware(userRepository)(
-				http.HandlerFunc(fileHandler.AdminGetUser),
+				http.HandlerFunc(userHandler.GetUser),
+			),
+		),
+	)
+	mux.Handle(
+		"PATCH /api/admin/users/{id}/role",
+		middleware.AuthMiddleware(jwtSecret)(
+			middleware.AdminMiddleware(userRepository)(
+				http.HandlerFunc(userHandler.UpdateRole),
 			),
 		),
 	)

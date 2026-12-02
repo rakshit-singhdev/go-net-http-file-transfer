@@ -21,40 +21,21 @@ var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
 	ErrEmailAlreadyExists = errors.New("email already registered")
 	ErrInvalidInput       = errors.New("invalid registration input")
-	ErrUserNotFound       = errors.New("user not found")
 )
 
-type UserRepository interface {
+type AuthRepository interface {
 	Create(ctx context.Context, user models.User) error
 	FindByEmail(ctx context.Context, email string) (*models.User, error)
-	FindByID(ctx context.Context, id bson.ObjectID) (*models.User, error)
-	List(ctx context.Context, limit int64, skip int64) ([]models.User, error)
 }
 
 type AuthService struct {
-	userRepository UserRepository
+	userRepository AuthRepository
 	jwtSecret      []byte
 	tokenDuration  time.Duration
 }
 
-func (s *AuthService) GetUserByID(
-	ctx context.Context,
-	id bson.ObjectID,
-) (*models.User, error) {
-	user, err := s.userRepository.FindByID(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("get user by ID: %w", err)
-	}
-
-	if user == nil {
-		return nil, ErrUserNotFound
-	}
-
-	return user, nil
-}
-
 func NewAuthService(
-	userRepository UserRepository,
+	userRepository AuthRepository,
 	jwtSecret string,
 	tokenDuration time.Duration,
 ) *AuthService {
@@ -225,17 +206,4 @@ func secureRandom(destination []byte) (int, error) {
 
 func subtleCompare(a, b []byte) bool {
 	return subtle.ConstantTimeCompare(a, b) == 1
-}
-
-func (s *AuthService) ListUsers(
-	ctx context.Context,
-	limit int64,
-	skip int64,
-) ([]models.User, error) {
-	users, err := s.userRepository.List(ctx, limit, skip)
-	if err != nil {
-		return nil, fmt.Errorf("list users: %w", err)
-	}
-
-	return users, nil
 }
