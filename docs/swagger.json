@@ -240,6 +240,11 @@
         },
         "/api/files/{id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -261,6 +266,12 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/handlers.MetadataResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
                         }
                     },
                     "404": {

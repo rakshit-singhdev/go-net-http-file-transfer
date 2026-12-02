@@ -201,7 +201,12 @@ func run() error {
 	mux.Handle("POST /api/files", middleware.RateLimitMiddleware(redisClient, 10, time.Minute)(middleware.AuthMiddleware(jwtSecret)(
 		http.HandlerFunc(fileHandler.Upload),
 	)))
-	mux.HandleFunc("GET /api/files/{id}", fileHandler.GetMetadata)
+	mux.Handle(
+		"GET /api/files/{id}",
+		middleware.AuthMiddleware(jwtSecret)(
+			http.HandlerFunc(fileHandler.GetMetadata),
+		),
+	)
 	mux.Handle(
 		"GET /api/files",
 		middleware.AuthMiddleware(jwtSecret)(

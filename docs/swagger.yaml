@@ -287,6 +287,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/handlers.MetadataResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
         "404":
           description: File not found
           schema:
@@ -295,6 +299,8 @@ paths:
           description: Unable to retrieve file metadata
           schema:
             type: string
+      security:
+      - BearerAuth: []
       summary: Get file metadata
       tags:
       - files

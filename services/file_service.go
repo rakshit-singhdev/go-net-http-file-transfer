@@ -310,6 +310,24 @@ func (s *FileService) GetMetadata(
 	return file, nil
 }
 
+func (s *FileService) GetMetadataByOwner(
+    ctx context.Context,
+    publicID string,
+    ownerID bson.ObjectID,
+) (*models.File, error) {
+
+    file, err := s.GetMetadata(ctx, publicID)
+    if err != nil {
+        return nil, err
+    }
+
+    if file.OwnerID != ownerID {
+        return nil, ErrFileNotFound
+    }
+
+    return file, nil
+}
+
 // ApplyTTLToAllFiles makes the current TTL apply to files uploaded
 // before it was changed, by recomputing each file's expiry from its
 // creation time.

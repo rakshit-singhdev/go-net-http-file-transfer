@@ -1,11 +1,14 @@
 package handlers
 
 import (
-    "encoding/json"
-    "errors"
-    "net/http"
+	"encoding/json"
+	"errors"
+	"net/http"
 
-    "file-sharing-server/services"
+	"file-sharing-server/middleware"
+	"file-sharing-server/services"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 // GetMetadata godoc
@@ -13,33 +16,43 @@ import (
 //	@Summary	Get file metadata
 //	@Tags		files
 //	@Produce	json
+//	@Security	BearerAuth
 //	@Param		id	path		string	true	"File ID"
 //	@Success	200	{object}	MetadataResponse
+//	@Failure	401	{string}	string	"Unauthorized"
 //	@Failure	404	{string}	string	"File not found"
 //	@Failure	500	{string}	string	"Unable to retrieve file metadata"
 //	@Router		/api/files/{id} [get]
 func (h *FileHandler) GetMetadata(
-    w http.ResponseWriter,
-    r *http.Request,
+	w http.ResponseWriter,
+	r *http.Request,
 ) {
-    id := r.PathValue("id")
+	ownerID, ok := r.Context().Value(
+		middleware.UserIDContextKey,
+	).(bson.ObjectID)
 
-    file, err := h.fileServices.GetMetadata(r.Context(), id)
-    if err != nil {
-        if errors.Is(err, services.ErrFileNotFound) {
-            http.Error(w, "File not found", http.StatusNotFound)
-            return
-        }
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+	id := r.PathValue("id")
 
-        http.Error(w, "Unable to retrieve file metadata", http.StatusInternalServerError)
-        return
-    }
+	file, err := h.fileServices.GetMetadataByOwner(r.Context(), id, ownerID)
+	if err != nil {
+		if errors.Is(err, services.ErrFileNotFound) {
+			http.Error(w, "File not found", http.StatusNotFound)
+			return
+		}
 
-    w.Header().Set("Content-Type", "application/json")
+		http.Error(w, "Unable to retrieve file metadata", http.StatusInternalServerError)
+		return
+	}
 
-    if err := json.NewEncoder(w).Encode(MetadataResponse{
-        File: file,
-    }); err != nil {
-        return
-    }
+	w.Header().Set("Content-Type", "application/json")
+
+	if err := json.NewEncoder(w).Encode(MetadataResponse{
+		File: file,
+	}); err != nil {
+		return
+	}
 }
