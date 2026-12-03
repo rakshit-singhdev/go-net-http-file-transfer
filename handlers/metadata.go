@@ -104,3 +104,12 @@ func (h *FileHandler) AdminGetMetadata(
 		log.Println("Admin metadata response error:", err)
 	}
 }
+
+func ParseObjectID(r *http.Request, param string) (bson.ObjectID, error) {
+	id, err := bson.ObjectIDFromHex(r.PathValue(param))
+	if err != nil {
+		return bson.NilObjectID, errors.New("invalid resource ID")
+	}
+
+	return id, nil
+}

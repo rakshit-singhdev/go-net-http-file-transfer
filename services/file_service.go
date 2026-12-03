@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"file-sharing-server/helpers"
 	"file-sharing-server/models"
 	"file-sharing-server/repositories"
 	"fmt"
@@ -78,6 +79,10 @@ func (s *FileService) Upload(
 
 	if name == "" || name == "." || name == "/" {
 		return nil, ErrInvalidFileName
+	}
+
+	if err := helpers.ValidateFileExtension(name); err != nil {
+		return nil, err
 	}
 
 	if s.fileTTL <= 0 {

@@ -41,12 +41,20 @@ func AuthMiddleware(
 
 			claims := &jwt.RegisteredClaims{}
 
-			token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
-				if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-					return nil, jwt.ErrSignatureInvalid
-				}
-				return []byte(jwtSecret), nil
-			})
+			token, err := jwt.ParseWithClaims(
+				tokenString,
+				claims,
+				func(token *jwt.Token) (interface{}, error) {
+					if token.Method != jwt.SigningMethodHS256 {
+						return nil, jwt.ErrSignatureInvalid
+					}
+
+					return []byte(jwtSecret), nil
+				},
+				jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+				jwt.WithIssuer("file-sharing-server"),
+				jwt.WithExpirationRequired(),
+			)
 
 			if err != nil || !token.Valid {
 				httpresponse.WriteError(w, http.StatusUnauthorized, "INVALID_TOKEN", "Invalid token")

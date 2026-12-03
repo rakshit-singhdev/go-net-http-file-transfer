@@ -42,7 +42,7 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	users, err := h.userService.ListUsers(r.Context(), pagination.Limit, (pagination.Page-1)*pagination.Limit)
+	users, err := h.userService.ListUsers(r.Context(), pagination.Limit, pagination.Skip)
 	if err != nil {
 		log.Println("Admin list users error:", err)
 		WriteError(w, http.StatusInternalServerError, "USER_LIST_FAILED", "Unable to retrieve users")
@@ -85,7 +85,7 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 //	@Failure	500	{object}	ErrorResponse	"Unable to retrieve user"
 //	@Router		/api/admin/users/{id} [get]
 func (h *UserHandler) GetUser(w http.ResponseWriter, r *http.Request) {
-	id, err := bson.ObjectIDFromHex(r.PathValue("id"))
+	id, err := ParseObjectID(r, "id")
 	if err != nil {
 		WriteError(w, http.StatusBadRequest, "INVALID_USER_ID", "Invalid user ID")
 		return
@@ -131,7 +131,7 @@ type UpdateUserRoleRequest struct {
 //	@Failure	500		{object}	ErrorResponse	"Unable to update user role"
 //	@Router		/api/admin/users/{id}/role [patch]
 func (h *UserHandler) UpdateRole(w http.ResponseWriter, r *http.Request) {
-	targetID, err := bson.ObjectIDFromHex(r.PathValue("id"))
+	targetID, err := ParseObjectID(r, "id")
 	if err != nil {
 		WriteError(w, http.StatusBadRequest, "INVALID_USER_ID", "Invalid user ID")
 		return
